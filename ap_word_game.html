@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>AP G6 Word Battle</title>
+<style>
+    body {
+        margin: 0;
+        font-family: "Arial Black", Arial, sans-serif;
+        background: radial-gradient(circle at top, #1c1f26, #0b0d12);
+        color: #e5e5e5;
+        text-align: center;
+    }
+    h1 {
+        color: #f2c94c;
+        text-shadow: 0 0 10px #000;
+    }
+    .panel {
+        max-width: 900px;
+        margin: 20px auto;
+        background: rgba(20, 24, 33, 0.95);
+        border: 2px solid #3a3f4b;
+        border-radius: 12px;
+        padding: 20px;
+        box-shadow: 0 0 20px #000;
+    }
+    button {
+        background: linear-gradient(#3b3f46, #1f2228);
+        color: #fff;
+        border: 1px solid #555;
+        border-radius: 6px;
+        padding: 10px 18px;
+        margin: 6px;
+        cursor: pointer;
+        font-size: 16px;
+    }
+    button:hover {
+        background: linear-gradient(#f2c94c, #caa63a);
+        color: #000;
+    }
+    .hud {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 15px;
+    }
+    .bar {
+        width: 200px;
+        height: 18px;
+        background: #333;
+        border-radius: 10px;
+        overflow: hidden;
+        border: 1px solid #555;
+    }
+    .bar-inner {
+        height: 100%;
+        background: linear-gradient(90deg, #27ae60, #6fcf97);
+        width: 100%;
+        transition: width 0.3s;
+    }
+    .question {
+        font-size: 18px;
+        margin: 20px 0;
+        line-height: 1.6;
+        background: #111;
+        border: 1px dashed #555;
+        border-radius: 10px;
+        padding: 15px;
+    }
+    .options button {
+        width: 40%;
+        margin: 8px;
+    }
+</style>
+</head>
+<body>
+
+<h1>🎮 AP G6 WORD BATTLE</h1>
+
+<div class="panel" id="menu">
+    <h2>选择学科</h2>
+    <button onclick="startGame('chemistry')">化学</button>
+    <button onclick="startGame('biology')">生物</button>
+    <button onclick="startGame('physics')">物理</button>
+    <button onclick="startGame('math')">数学</button>
+    <button onclick="startGame('myth')">古希腊神话</button>
+</div>
+
+<div class="panel" id="game" style="display:none;">
+    <div class="hud">
+        <div>Score: <span id="score">0</span></div>
+        <div class="bar"><div class="bar-inner" id="hpBar"></div></div>
+        <div>HP</div>
+    </div>
+
+    <div class="question" id="questionText"></div>
+
+    <div class="options" id="options"></div>
+</div>
+
+<script>
+const data = {
+    chemistry: [
+        {word:"atom",hint:"最小的物质单位",image:"images/atom.gif",opts:["atom","molecule","energy","acid"]
+},
+        {word:"molecule", hint:"⚪⚪ 两个或多个原子结合", opts:["compound","molecule","cell","solid"]},
+        {word:"acid", hint:"🧪 味酸，pH < 7", opts:["base","salt","acid","metal"]},
+        {word:"base", hint:"🧪 pH > 7，能中和酸", opts:["gas","acid","base","ion"]},
+        {word:"energy", hint:"⚡ 做功的能力", opts:["mass","energy","volume","solid"]},
+        {word:"solid", hint:"🧱 有固定形状", opts:["gas","liquid","solid","plasma"]},
+        {word:"liquid", hint:"💧 可流动", opts:["solid","liquid","gas","atom"]},
+        {word:"gas", hint:"💨 无固定形状", opts:["gas","solid","cell","acid"]},
+        {word:"element", hint:"📘 元素周期表中的物质", opts:["element","mixture","cell","energy"]},
+        {word:"compound", hint:"🔗 不同元素组成", opts:["atom","compound","gas","base"]}
+    ],
+    biology: [
+        {word:"cell", hint:"🧫 生命的基本单位", opts:["cell","tissue","organ","system"]},
+        {word:"tissue", hint:"🧬 相同细胞组成", opts:["cell","organ","tissue","system"]},
+        {word:"organ", hint:"❤️ 不同组织组成", opts:["organ","cell","atom","energy"]},
+        {word:"system", hint:"⚙️ 多器官协作", opts:["system","tissue","cell","acid"]},
+        {word:"photosynthesis", hint:"🌱 用阳光制造能量", opts:["respiration","digestion","photosynthesis","circulation"]},
+        {word:"respiration", hint:"😮‍💨 释放能量", opts:["photosynthesis","respiration","growth","movement"]},
+        {word:"organism", hint:"🐾 独立生命体", opts:["cell","organism","energy","system"]},
+        {word:"habitat", hint:"🏞️ 生物生活环境", opts:["habitat","population","community","cell"]},
+        {word:"population", hint:"👥 同种生物群体", opts:["population","habitat","organ","system"]},
+        {word:"adaptation", hint:"🦎 适应环境特征", opts:["mutation","adaptation","energy","tissue"]}
+    ],
+    physics: [
+        {word:"force", hint:"➡️ 推或拉", opts:["energy","force","mass","speed"]},
+        {word:"motion", hint:"🏃 位置变化", opts:["motion","force","gravity","energy"]},
+        {word:"gravity", hint:"🌍 地球吸引力", image:"images/atom.gif", opts:["gravity","magnet","force","speed"]},
+        {word:"speed", hint:"⏱️ 距离 ÷ 时间", opts:["speed","mass","energy","volume"]},
+        {word:"mass", hint:"⚖️ 物体含有物质量", opts:["weight","mass","speed","force"]},
+        {word:"energy", hint:"⚡ 做功能力", opts:["energy","force","motion","solid"]},
+        {word:"light", hint:"💡 可见电磁波", opts:["sound","light","heat","mass"]},
+        {word:"sound", hint:"🔊 振动产生", opts:["sound","light","energy","force"]},
+        {word:"heat", hint:"🔥 热能", opts:["heat","mass","speed","cell"]},
+        {word:"electricity", hint:"⚡ 电流", opts:["gravity","electricity","heat","force"]}
+    ],
+    math: [
+        {word:"fraction", hint:"🍕 部分与整体", opts:["fraction","decimal","angle","ratio"]},
+        {word:"decimal", hint:"🔢 小数", opts:["fraction","decimal","percent","ratio"]},
+        {word:"percent", hint:"💯 每一百", opts:["ratio","decimal","percent","fraction"]},
+        {word:"ratio", hint:"⚖️ 比例关系", opts:["ratio","angle","sum","product"]},
+        {word:"angle", hint:"📐 两线夹角", opts:["line","angle","shape","area"]},
+        {word:"area", hint:"📏 平面大小", opts:["area","volume","length","sum"]},
+        {word:"volume", hint:"📦 立体空间", opts:["area","volume","mass","speed"]},
+        {word:"sum", hint:"➕ 加法结果", opts:["sum","product","difference","ratio"]},
+        {word:"product", hint:"✖️ 乘法结果", opts:["sum","product","fraction","percent"]},
+        {word:"difference", hint:"➖ 减法结果", opts:["difference","sum","ratio","angle"]}
+    ],
+    myth: [
+        {word:"Zeus", hint:"⚡ 众神之王", opts:["Zeus","Hades","Apollo","Ares"]},
+        {word:"Hera", hint:"👑 婚姻女神", opts:["Athena","Hera","Aphrodite","Artemis"]},
+        {word:"Poseidon", hint:"🌊 海神", opts:["Poseidon","Zeus","Hermes","Apollo"]},
+        {word:"Hades", hint:"💀 冥界之王", opts:["Ares","Hades","Zeus","Poseidon"]},
+        {word:"Athena", hint:"🧠 智慧女神", opts:["Athena","Hera","Aphrodite","Artemis"]},
+        {word:"Apollo", hint:"☀️ 光明与音乐", opts:["Apollo","Ares","Hermes","Hades"]},
+        {word:"Ares", hint:"⚔️ 战争之神", opts:["Ares","Zeus","Apollo","Hermes"]},
+        {word:"Hermes", hint:"🪽 信使之神", opts:["Hermes","Hades","Apollo","Poseidon"]},
+        {word:"Aphrodite", hint:"❤️ 爱与美", opts:["Hera","Athena","Aphrodite","Artemis"]},
+        {word:"Artemis", hint:"🏹 狩猎女神", opts:["Artemis","Hera","Athena","Apollo"]}
+    ]
+};
+
+let currentSet = [];
+let index = 0;
+let score = 0;
+let hp = 100;
+let timer;
+
+function startGame(subject) {
+    currentSet = data[subject];
+    index = 0;
+    score = 0;
+    hp = 100;
+    document.getElementById("menu").style.display = "none";
+    document.getElementById("game").style.display = "block";
+    updateHUD();
+    loadQuestion();
+}
+
+function updateHUD() {
+    document.getElementById("score").textContent = score;
+    document.getElementById("hpBar").style.width = hp + "%";
+}
+
+function loadQuestion() {
+    clearInterval(timer);
+    if (index >= currentSet.length) {
+        alert("🎉 通关成功！得分：" + score);
+        location.reload();
+        return;
+    }
+    const q = currentSet[index];
+document.getElementById("questionText").innerHTML = `
+    <div style="margin-bottom:10px;">
+        <img src="${q.image}" 
+             style="max-width:220px; border-radius:12px; box-shadow:0 0 15px #000;">
+    </div>
+    <div style="font-size:16px; color:#f2c94c;">
+        ${q.hint}
+    </div>
+`;
+    const optionsDiv = document.getElementById("options");
+    optionsDiv.innerHTML = "";
+    q.opts.forEach(opt => {
+        const btn = document.createElement("button");
+        btn.textContent = opt;
+        btn.onclick = () => checkAnswer(opt);
+        optionsDiv.appendChild(btn);
+    });
+
+    timer = setInterval(() => {
+        hp -= 2;
+        updateHUD();
+        if (hp <= 0) {
+            alert("💀 Game Over");
+            location.reload();
+        }
+    }, 1000);
+}
+
+function checkAnswer(answer) {
+    clearInterval(timer);
+    const correct = currentSet[index].word;
+    if (answer === correct) {
+        score += 10;
+    } else {
+        alert("❌ 错误！正确答案是：" + correct);
+        hp -= 10;
+    }
+    index++;
+    updateHUD();
+    loadQuestion();
+}
+
+</script>
+
+</body>
+</html>
